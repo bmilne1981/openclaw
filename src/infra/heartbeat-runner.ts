@@ -1309,12 +1309,19 @@ export function startHeartbeatRunner(opts: {
     if (state.stopped) {
       return;
     }
+    // Check if there are agents to schedule BEFORE clearing the timer.
+    // This prevents destroying a valid timer when agents temporarily go empty
+    // (for example, during config hot reload with parsing issues).
+    if (state.agents.size === 0) {
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+      return;
+    }
+    // Only clear the old timer when we're about to set a new one
     if (state.timer) {
       clearTimeout(state.timer);
-      state.timer = null;
-    }
-    if (state.agents.size === 0) {
-      return;
     }
     const now = Date.now();
     let nextDue = Number.POSITIVE_INFINITY;
